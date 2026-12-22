@@ -1,0 +1,11 @@
+{
+  "name": "Lapangan - Ceklist & Dokumentasi",
+  "short_name": "Lapangan",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F2F1ED",
+  "theme_color": "#F2F1ED",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

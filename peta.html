@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<title>Peta Foto</title>
+<style>
+html,body{height:100%;margin:0;font-family:'Inter',-apple-system,Helvetica,Arial,sans-serif}
+#map{position:fixed;inset:0;background:#eee}
+.top{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:1100;max-width:430px;margin:0 auto}
+#info{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));z-index:1100;background:rgba(255,255,255,.94);border-radius:999px;padding:11px 18px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.phead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.phead a{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.85);color:#14181F;text-decoration:none;font-size:24px}
+.phead b{background:rgba(255,255,255,.85);padding:9px 14px;border-radius:999px;font-size:14px;max-width:75%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body class="peta">
+<div id="map"></div>
+<div class="top"><div class="phead"><a href="index.html">‹</a><b id="pname">Peta</b></div><div id="pmenu"></div></div>
+<div id="info" onclick="openSum()">Memuat foto...</div>
+<section id="sum" hidden></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="geo.js"></script>
+<script src="proyek.js"></script>
+<script src="peta.js"></script>
+<script>
+/* skema harus sama dengan aplikasi Ceklist dan Dokumentasi */
+const openDb=(name,stores)=>new Promise((ok,no)=>{
+  const r=indexedDB.open(name,1);
+  r.onupgradeneeded=()=>stores.forEach(s=>{ if(!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s,{keyPath:'id'}); });
+  r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error);
+});
+const all=(db,s)=>new Promise((ok,no)=>{ const r=db.transaction(s).objectStore(s).getAll(); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
+const by=a=>new Map(a.map(x=>[x.id,x]));
+const openSum=()=>{ const s=document.getElementById('sum'); if(s.innerHTML){ s.hidden=false; document.getElementById('info').hidden=true; } };
+const closeSum=()=>{ document.getElementById('sum').hidden=true; document.getElementById('info').hidden=false; };
+(async()=>{
+  const info=document.getElementById('info');
+  try{
+    const c=await openDb('checklist_multi_v1',['projects','items','photos']);
+    const d=await openDb('dokfoto',['p','f']);
+    const items=by(await all(c,'items')), cp=by(await all(c,'projects')), dp=by(await all(d,'p'));
+    document.getElementById('pmenu').innerHTML=projMenu('peta');
+    document.getElementById('pname').textContent=(cp.get(PROJ.c)||dp.get(PROJ.d))?.name||'Peta';
+    const cek=(await all(c,'photos')).filter(f=>items.get(f.tid)?.pid===PROJ.c).map(f=>{ const it=items.get(f.tid); return {f,title:it?.title||'Ceklist',sub:cp.get(it?.pid)?.name||'Ceklist'}; });
+    const dok=(await all(d,'f')).filter(f=>f.pid===PROJ.d).map(f=>({f,title:f.job||'Tanpa Kategori',sub:`${dp.get(f.pid)?.name||''} · ${f.date}`}));
+    const list=cek.concat(dok);
+    const pts=list.filter(x=>validGps(x.f.lat,x.f.lng)).map(x=>({...x,id:x.f.id,lat:x.f.lat,lng:x.f.lng,time:x.f.ts||0}));
+    PhotoMap.mount(document.getElementById('map'),pts);
+    info.textContent=`${pts.length} foto di peta`+(list.length>pts.length?` · ${list.length-pts.length} tanpa lokasi`:'');
+    const its=[...items.values()].filter(x=>x.pid===PROJ.c);
+    const vol=its.filter(x=>x.done).reduce((a,x)=>a+(x.vol||0),0);
+    const tile=(v,t)=>`<div class="tile"><b>${v}</b><span>${t}</span></div>`;
+    document.getElementById('sum').innerHTML=`<div class="grab"></div><h2>Ringkasan Proyek</h2><button class="x" onclick="closeSum()">×</button><div class="tiles">${tile(pts.length,'Foto di peta')}${tile(list.length-pts.length,'Tanpa lokasi')}${tile(its.filter(x=>x.done).length+'/'+its.length,'Item selesai')}${tile(vol.toFixed(2),'Volume selesai')}</div>`;
+    openSum();
+  }catch(e){ info.textContent='Gagal memuat foto: '+(e.message||e); }
+})();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script src="menu.js"></script>
+</body>
+</html>

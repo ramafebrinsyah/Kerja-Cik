@@ -1,0 +1,69 @@
+/* Liquid glass gelap seperti SIM-PIPA. Folder tetap gaya aplikasi Ceklist. */
+:root{
+  color-scheme:dark!important;
+  --bg:#1c241b;--bg-base:#1c241b;--text:#F3F5F0;--muted:rgba(235,240,230,.6);
+  --accent:#9CC4FF;--blue:#3D72DB;--blue-deep:#3D72DB;--accent-bg:rgba(156,196,255,.18);--danger:#FF7B72;
+  --lg-fill:linear-gradient(160deg,rgba(105,112,92,.46),rgba(48,58,44,.52) 45%,rgba(30,38,30,.6));
+  --lg-edge:1px solid rgba(255,255,255,.17);
+  --lg-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1.5px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.07),inset 0 0 18px rgba(255,255,255,.04);
+  --lg-blur:blur(24px) saturate(170%);
+}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif!important;color:#F3F5F0!important;
+  background:radial-gradient(420px 340px at 10% 6%,rgba(122,143,84,.55),transparent 70%),
+    radial-gradient(380px 320px at 96% 28%,rgba(46,94,112,.5),transparent 70%),
+    radial-gradient(460px 380px at 18% 84%,rgba(132,103,66,.45),transparent 70%),
+    radial-gradient(360px 300px at 90% 94%,rgba(64,108,72,.5),transparent 70%),#1c241b!important;
+  background-attachment:fixed!important}
+.phone{background:transparent!important;border-color:rgba(255,255,255,.1)!important}
+.card,.item-card,.detail-box,.bento.glass,.project-card,.search-pill,.btn,.upload-btn,.glass-btn,.icon-btn,.more-btn,.dock,.nav,.segmented,.app-switch,.folder-add,.pm-ctl,.pm-base,.menu-toggle,#info,#sum,.phead a,.phead b,.chip,.modal,.pm-bar .pm-pill,.pm-round{
+  background:var(--lg-fill)!important;border:var(--lg-edge)!important;box-shadow:var(--lg-shadow)!important;color:#F3F5F0;
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+.card,.item-card,.detail-box,.bento,.project-card{border-radius:22px!important}
+.dock,.nav,.app-switch,.segmented,.search-pill,.btn,#info{border-radius:999px!important}
+.segmented[style*="column"]{border-radius:22px!important}
+.segmented button,.app-switch a,.dock-btn,.nav button,.pm-base button{border-radius:999px!important;color:var(--muted)!important}
+.segmented button.on,.app-switch a.on,.dock-btn.on,.nav button.on,.pm-base button.on{
+  background:rgba(255,255,255,.2)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 10px rgba(0,0,0,.22)!important}
+.btn.primary,.btn.blue,.glass-btn.dark,.dock-fab,.nav button.fab{
+  background:linear-gradient(160deg,rgba(86,142,240,.92),rgba(38,92,196,.85))!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.3),inset 0 1.5px 0 rgba(255,255,255,.4)!important}
+.btn.danger{background:rgba(255,90,80,.22)!important;color:#FFB4AE!important}
+.btn.green{background:rgba(184,242,109,.85)!important;color:#14240A!important}
+.bento.yellow{background:linear-gradient(135deg,rgba(255,228,92,.92),rgba(255,210,60,.72))!important;color:#18181B!important}
+.bento.lime{background:linear-gradient(135deg,rgba(184,242,109,.92),rgba(140,205,80,.72))!important;color:#14240A!important}
+.title-wrap h1,.hello h1,.empty b,.modal-title{color:#F3F5F0!important}
+input,select,textarea{background:rgba(255,255,255,.09)!important;border:var(--lg-edge)!important;border-radius:14px!important;color:#F3F5F0!important}
+input::placeholder,textarea::placeholder{color:rgba(235,240,230,.5)!important}
+option{background:#26301f;color:#fff}
+.search-pill input{background:transparent!important;border:0!important}
+.badge{background:rgba(255,255,255,.14)!important;color:#F3F5F0!important}
+.badge.vol{background:rgba(120,230,160,.2)!important;color:#A8F0C4!important}
+.progress{background:rgba(255,255,255,.14)!important}.progress>div{background:#B8F26D!important}
+.item-check{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.4)!important}
+.item-card.done .item-check{background:#2F9E62!important;border-color:#2F9E62!important}
+.item-more,.empty-icon{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.16)!important;color:#F3F5F0!important}
+.upload-btn svg{color:#9CC4FF!important}
+.app-switch a{font-weight:600}
+.menu-toggle{position:fixed;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:9;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0}
+.menu-hidden .menu-toggle{bottom:calc(20px + env(safe-area-inset-bottom))}
+.menu-hidden .dock,.menu-hidden .nav,.menu-hidden .app-switch{display:none!important}
+body.peta .menu-toggle{z-index:1100;top:calc(128px + env(safe-area-inset-top));bottom:auto;right:12px}
+.pm-ctl{right:12px;left:auto;top:calc(182px + env(safe-area-inset-top));bottom:auto;border-radius:999px!important}
+.pm-ctl button{width:44px;height:44px;color:#fff}
+.pm-base{position:absolute;left:12px;top:calc(128px + env(safe-area-inset-top));z-index:1000;display:flex;gap:2px;padding:3px;border-radius:999px}
+.pm-base button{border:0;padding:0 18px;height:38px;background:none;font:600 13px 'Inter',system-ui,sans-serif;cursor:pointer}
+.pm-sheet{background:rgba(30,38,30,.92)!important;color:#F3F5F0!important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+.pm-foot a,.pm-foot button{background:var(--lg-fill);border:var(--lg-edge);color:#fff}
+/* panel ringkasan di peta */
+#sum{position:fixed;left:10px;right:10px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:430px;margin:0 auto;z-index:1100;border-radius:30px;padding:10px 16px 16px}
+#sum .grab{width:40px;height:4px;border-radius:4px;background:rgba(255,255,255,.4);margin:0 auto 6px}
+#sum h2{margin:0 0 12px;font-size:19px;font-weight:600}
+#sum .x{position:absolute;right:12px;top:14px;width:34px;height:34px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font-size:18px;cursor:pointer}
+#sum .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#sum .tile{padding:11px 13px;border-radius:18px;background:rgba(255,255,255,.07);border:var(--lg-edge)}
+#sum .tile b{display:block;font-size:21px;font-weight:600}
+#sum .tile span{font:11px ui-monospace,'SF Mono',Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#sum[hidden]{display:none}
+#info{bottom:calc(20px + env(safe-area-inset-bottom));cursor:pointer}
+main .folders-grid{margin:0}
+.appbar .row{display:flex;gap:8px}

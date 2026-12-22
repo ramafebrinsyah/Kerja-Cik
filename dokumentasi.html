@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E0EAFC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="app.css">
+<title>Dokumentasi Foto</title>
+<style>
+:root{
+  --bg-base:#E0EAFC;
+  --glass-bg:rgba(255, 255, 255, 0.45);
+  --glass-border:rgba(255, 255, 255, 0.6);
+  --glass-highlight:inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  --glass-blur:blur(24px) saturate(140%);
+  --text:#1C1C1E;
+  --muted:#636366;
+  --accent:#007AFF;
+  --accent-bg:rgba(0, 122, 255, 0.15);
+  --danger:#FF3B30;
+  --nav-bg:rgba(255, 255, 255, 0.65);
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg-base)}
+body{
+  margin:0;
+  background: linear-gradient(135deg, #E0EAFC 0%, #CFDEF3 50%, #E8D5F5 100%);
+  background-attachment: fixed;
+  color:var(--text);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  max-width:560px; margin:0 auto; min-height:100vh;
+  padding-bottom:calc(120px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+h1,h2,p{margin:0}
+
+.appbar{display:flex;align-items:center;gap:12px;padding:calc(20px + env(safe-area-inset-top)) 20px 12px}
+.title-wrap{flex:1;min-width:0}
+.title-wrap h1{font-size:32px;line-height:1.1;letter-spacing:-.04em;font-weight:800;color:#1C1C1E}
+.title-wrap p{font-size:13px;color:var(--muted);margin-top:4px;font-weight:600}
+.icon-btn{width:42px;height:42px;border-radius:50%;background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);box-shadow:0 4px 12px rgba(0,0,0,0.05), var(--glass-highlight);display:grid;place-items:center;color:var(--text);transition:transform 0.2s}
+.icon-btn:active{transform:scale(0.95)}
+.icon-btn svg{width:20px;height:20px}
+
+.card{background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);box-shadow:0 8px 32px rgba(0,0,0,0.06), var(--glass-highlight);border-radius:24px;padding:18px;margin:0 20px 14px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.field-label{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px;display:block}
+input,select{width:100%;background:rgba(255,255,255,0.6);border:1px solid rgba(0,0,0,0.05);border-radius:14px;padding:12px 14px;color:var(--text);outline:none;font-weight:600;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:all 0.2s}
+input:focus,select:focus{background:#FFF;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+input[type=date]{-webkit-appearance:none;display:block;width:100%;min-height:46px;line-height:normal}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+.btn{background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:0 4px 12px rgba(0,0,0,0.05), var(--glass-highlight);color:var(--text);border-radius:16px;padding:14px 16px;font-weight:700;width:100%;transition:transform .15s ease,background .2s;backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur)}
+.btn:active{transform:scale(.97);background:rgba(255,255,255,0.7)}
+.btn.primary{background:var(--accent);border-color:var(--accent);box-shadow:0 4px 15px var(--accent-bg);color:#FFF}
+.btn.danger{background:rgba(255,59,48,0.15);border-color:rgba(255,59,48,0.3);color:var(--danger)}
+.btn:disabled{opacity:.6}
+
+.project-card{display:flex;align-items:center;gap:16px;background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);box-shadow:0 8px 32px rgba(0,0,0,0.06), var(--glass-highlight);border-radius:24px;padding:16px;margin:0 20px 12px;text-align:left;width:calc(100% - 40px);position:relative;transition:transform 0.2s}
+.project-card:active{transform:scale(0.98)}
+.project-thumb{width:52px;height:52px;border-radius:16px;background:var(--accent-bg);display:grid;place-items:center;color:var(--accent);flex:0 0 auto}
+.project-thumb svg{width:26px;height:26px}
+.project-meta{flex:1;min-width:0}
+.project-meta b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.project-meta span{display:block;font-size:13px;color:var(--muted)}
+.more-btn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,0.4);color:var(--text)}
+
+.segmented{display:flex;background:rgba(255,255,255,0.4);border:1px solid var(--glass-border);border-radius:16px;padding:4px;margin:0 20px 16px;backdrop-filter:blur(10px)}
+.segmented button{flex:1;padding:10px 8px;border-radius:12px;font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap;transition:all 0.2s}
+.segmented button.on{background:#FFF;color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,0.05)}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 20px}
+.photo{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;background:rgba(0,0,0,0.05);border:1px solid rgba(255,255,255,0.6)}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;}
+.photo.sel-mode img{opacity:0.9}
+.photo .check{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:2px solid #FFF;background:rgba(0,0,0,0.2);display:grid;place-items:center;z-index:2}
+.photo.selected .check{background:var(--accent);border-color:var(--accent)}
+.photo.selected .check::after{content:'✓';color:#FFF;font-size:12px;font-weight:bold}
+.photo.selected img{opacity:0.7}
+
+.cat-card-container { display: flex; flex-direction: column; gap: 12px; padding: 0 20px; margin-bottom: 20px; }
+.cat-card { display: flex; align-items: center; justify-content: space-between; padding: 20px; border-radius: 24px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: transform 0.2s; position: relative; overflow: hidden; }
+.cat-card:active { transform: scale(0.98); }
+.cat-card-content { flex: 1; z-index: 2; }
+.cat-card h2 { font-size: 22px; font-weight: 800; margin-bottom: 8px; color: #1C1C1E; }
+.cat-card p { font-size: 13px; font-weight: 700; color: rgba(0,0,0,0.6); background: rgba(255,255,255,0.4); display: inline-block; padding: 4px 10px; border-radius: 10px; }
+.cat-card .plus-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,0.1); display: grid; place-items: center; color: #1C1C1E; z-index: 3; margin-left: 10px; }
+.cat-card .plus-btn svg { width: 20px; height: 20px; }
+
+#map-container{height:calc(100vh - 250px);min-height:350px;margin:0 20px;border-radius:24px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.1);border:1px solid var(--glass-border);z-index:1}
+.leaflet-popup-content-wrapper{border-radius:16px;padding:4px;background:rgba(255,255,255,0.9);backdrop-filter:blur(10px);color:var(--text);border:1px solid var(--glass-border);box-shadow:0 10px 30px rgba(0,0,0,0.1)}
+.leaflet-popup-tip{background:rgba(255,255,255,0.9)}
+.leaflet-popup-content{margin:8px;font-family:inherit;text-align:center}
+.popup-img{width:120px;height:120px;object-fit:cover;border-radius:12px;margin-bottom:8px;display:block}
+.popup-meta{font-size:11px;color:var(--muted);margin-bottom:4px}
+.popup-title{font-size:13px;font-weight:700;color:var(--text)}
+
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:8px;background:var(--nav-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);border-radius:999px;box-shadow:0 10px 40px rgba(0,0,0,0.1), var(--glass-highlight);z-index:8}
+.nav button{width:60px;height:48px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:10px;font-weight:700;transition:all 0.2s}
+.nav button.on{background:#FFF;color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,0.05)}
+.nav button.fab{background:var(--accent);color:#FFF;width:52px;height:52px;margin:-2px 4px;border-radius:50%;box-shadow:0 4px 15px var(--accent-bg)}
+.nav svg{width:22px;height:22px}
+
+.viewer{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}
+.viewer-bar{display:flex;align-items:center;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 16px 16px;background:linear-gradient(180deg,rgba(0,0,0,0.8),transparent);color:#FFF;position:absolute;top:0;left:0;right:0;z-index:2}
+.viewer-bar b{display:block;font-size:16px}
+.viewer-bar span{display:block;color:rgba(255,255,255,0.7);font-size:12px}
+.viewer img{width:100%;height:100%;object-fit:contain}
+
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:30;display:none;align-items:flex-end;justify-content:center;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(10px)}
+.modal{background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-border);box-shadow:0 -10px 40px rgba(0,0,0,0.1), var(--glass-highlight);width:100%;max-width:560px;border-radius:32px 32px 0 0;padding:24px;transform:translateY(100%);transition:transform .3s cubic-bezier(0.2,0.8,0.2,1)}
+.modal-bg.show{display:flex}
+.modal-bg.show .modal{transform:translateY(0)}
+.modal-title{font-size:20px;font-weight:800;margin-bottom:20px;text-align:center}
+
+.float-actions{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:none;gap:10px;z-index:15;width:calc(100% - 40px);max-width:520px}
+.float-actions.show{display:flex}
+.warn{display:none;background:var(--danger);color:#FFF;padding:12px 16px;font-size:13px;text-align:center;font-weight:600}
+
+.upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.upload-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 10px; border-radius: 16px; background: #FFF; color: var(--text); font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.05); transition: transform 0.2s; }
+.upload-btn:active { transform: scale(0.96); }
+.upload-btn svg { width: 24px; height: 24px; color: var(--accent); }
+.chips-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: #FFF; padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+.chip button { color: var(--danger); font-size: 14px; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,59,48,0.1); }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="folder.css">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div id="warn" class="warn"></div>
+<main id="app"></main>
+<div id="vw" class="viewer"></div>
+<div id="modal-bg" class="modal-bg" onclick="closeModal(event)">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/exifr@7.1.3/dist/full.umd.js"></script>
+<script src="geo.js"></script>
+<script src="proyek.js"></script>
+<script src="peta.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const I={
+  back:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>`,
+  plus:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  camera:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2Z"/><circle cx="12" cy="13" r="3.5"/></svg>`,
+  image:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>`,
+  grid:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>`,
+  calendar:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>`,
+  map:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>`,
+  download:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>`,
+  upload:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/></svg>`,
+  close:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  trash:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>`,
+  folder:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>`,
+  more:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>`,
+  select:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
+  move:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>`
+};
+
+const FOLDER_COLORS=[['#FFD600','#18181B','rgba(0,0,0,.62)'],['#4B8BFF','#fff','rgba(255,255,255,.82)'],['#FF9F1C','#18181B','rgba(0,0,0,.62)'],['#D7B5F8','#18181B','rgba(0,0,0,.62)'],['#FF6B6B','#18181B','rgba(0,0,0,.62)'],['#56D68B','#14240A','rgba(0,0,0,.62)']];
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+
+const CARD_COLORS = [
+  'linear-gradient(135deg, #F5D0FE 0%, #E9D5FF 100%)',
+  'linear-gradient(135deg, #FEF08A 0%, #FDE047 100%)',
+  'linear-gradient(135deg, #BFDBFE 0%, #93C5FD 100%)',
+  'linear-gradient(135deg, #FECDD3 0%, #FDA4AF 100%)',
+  'linear-gradient(135deg, #BBF7D0 0%, #86EFAC 100%)',
+  'linear-gradient(135deg, #FED7AA 0%, #FDBA74 100%)',
+  'linear-gradient(135deg, #99F6E4 0%, #5EEAD4 100%)'
+];
+
+const QUALITY_PRESETS = {
+  hemat:    { max: 1600, q: 0.78, label: 'Hemat',    desc: '1600 px · q78' },
+  balanced: { max: 2048, q: 0.82, label: 'Seimbang', desc: '2048 px · q82' },
+  high:     { max: 2560, q: 0.88, label: 'Tinggi',   desc: '2560 px · q88' }
+};
+
+const EXPORT_QUALITY = {
+  original: { label: 'Apa adanya', desc: 'Tidak kompres ulang', max: null, q: null },
+  wa:       { label: 'Setara WA HD', desc: '2048 px · q75', max: 2048, q: 0.75 },
+  hemat:    { label: 'Hemat', desc: '1600 px · q70', max: 1600, q: 0.70 }
+};
+
+let db,P=[],PH=[],S={
+  pid:null, tab:'gal', by:'date', view:'list', cm:new Date(),
+  flt:null, fltJob:null, msg:'', selMode:false, selected:new Set(),
+  uploadJob:'', exp:'job-date', upQ:'balanced', expQ:'original'
+},URLS={}, leafletMap=null;
+
+/* ---------- Database ---------- */
+function open(){
+  return new Promise((ok,no)=>{
+    const r=indexedDB.open('dokfoto',1);
+    r.onupgradeneeded=()=>{
+      r.result.createObjectStore('p',{keyPath:'id'});
+      r.result.createObjectStore('f',{keyPath:'id'});
+    };
+    r.onsuccess=()=>{db=r.result;ok()};
+    r.onerror=no;
+  });
+}
+const tx=(st,m,fn)=>new Promise((ok,no)=>{
+  const t=db.transaction(st,m),o=fn(t.objectStore(st));
+  t.oncomplete=()=>ok(o&&o.result);
+  t.onerror=no;
+});
+const all=st=>tx(st,'readonly',s=>s.getAll());
+const put=(st,v)=>tx(st,'readwrite',s=>s.put(v));
+const del=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const proj=()=>P.find(p=>p.id===S.pid);
+const pf=()=>PH.filter(f=>f.pid===S.pid);
+const url=f=>URLS[f.id]||(URLS[f.id]=URL.createObjectURL(f.blob));
+const iso=d=>{
+  if(!(d instanceof Date)) d = new Date(d);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
+
+async function sha256Blob(blob) {
+  try {
+    if (!crypto.subtle) throw new Error('no subtle');
+    const slice = blob.slice(0, 2 * 1024 * 1024);
+    const buf = await slice.arrayBuffer();
+    const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+    return [...new Uint8Array(hashBuf)]
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+  } catch(e) {
+    console.warn('Hash gagal, pakai fallback:', e);
+    return 'fallback:' + blob.size + ':' + (blob.lastModified || 0);
+  }
+}
+
+function findDuplicate({ pid, size, hash, date, job }) {
+  return PH.find(f => {
+    if (!f || f.pid !== pid) return false;
+    if (f.hash && hash && f.hash === hash) return true;
+    if (!f.hash && f.size && size && f.size === size &&
+        f.date === date && (f.job || '') === (job || '')) return true;
+    return false;
+  });
+}
+
+function lbl(k){
+  const d=new Date(k+'T00:00');
+  const t=iso(new Date());
+  const y=iso(new Date(Date.now()-864e5));
+  return (k===t?'Hari ini · ':k===y?'Kemarin · ':HARI[d.getDay()]+' · ')+d.getDate()+' '+BLN[d.getMonth()].slice(0,3)+' '+d.getFullYear();
+}
+function empty(icon,title,text){
+  return `<div class="empty" style="text-align:center;padding:40px 20px;color:var(--muted)"><div class="empty-icon" style="width:64px;height:64px;border-radius:20px;background:var(--glass-bg);display:grid;place-items:center;margin:0 auto 16px;color:var(--accent);box-shadow:var(--glass-highlight)">${icon}</div><b style="display:block;color:var(--text);font-size:16px;margin-bottom:6px">${title}</b><p>${text}</p></div>`;
+}
+
+/* ---------- EXIF Parser ---------- */
+async function getExifData(file) {
+  try {
+    const output = await exifr.parse(file, ['DateTimeOriginal', 'latitude', 'longitude']);
+    if (!output) return { date: null, lat: null, lng: null };
+    let d = null;
+    if (output.DateTimeOriginal) d = iso(output.DateTimeOriginal);
+    return { date: d, lat: output.latitude || null, lng: output.longitude || null };
+  } catch (err) { return { date: null, lat: null, lng: null }; }
+}
+
+/* ---------- Render Utama ---------- */
+function render(){
+  const a=$('#app');
+  PhotoMap.destroy();
+  const p=proj();
+  if(!p){ location.replace('index.html'); return }
+
+  let actions='';
+  if(S.tab==='gal'){
+    actions=`<button class="icon-btn" onclick="toggleSelect()" style="${S.selMode?'background:var(--accent-bg);color:var(--accent)':''}">${S.selMode?I.close:I.select}</button>
+             <button class="icon-btn" onclick="S.view=S.view==='list'?'cal':'list';S.selMode=false;S.selected.clear();S.fltJob=null;render()">${S.view==='list'?I.calendar:I.grid}</button>`;
+  }
+
+  a.innerHTML=`
+    <header class="appbar">
+      <button class="icon-btn" onclick="S.pid=null;S.selMode=false;S.selected.clear();S.fltJob=null;render()">${I.back}</button>
+      <div class="title-wrap">
+        <h1>${S.tab==='up'?'Upload':S.tab==='gal'?'Galeri':S.tab==='map'?'Peta':'Export'}</h1>
+        <p>${E(p.name)}</p>
+      </div>
+      <div class="row">${actions}</div>
+    </header>
+    ${S.selMode?'':projMenu('dokumentasi','margin:0 20px 14px')}
+    <div id="c"></div>
+    ${S.selMode ? '' : `
+    <nav class="nav">
+      <button class="${S.tab==='gal'?'on':''}" onclick="S.tab='gal';S.fltJob=null;render()">${I.grid}<span>Galeri</span></button>
+      <button class="fab" onclick="S.tab='up';S.uploadJob='';render()">${I.plus}</button>
+      <button class="${S.tab==='ex'?'on':''}" onclick="S.tab='ex';render()">${I.download}<span>Export</span></button>
+    </nav>
+    `}
+
+    ${S.selMode ? `
+    <div class="float-actions show" style="padding:0 20px; display:flex; gap:8px;">
+      <button class="btn" onclick="openMoveCategoryModal()" style="background:var(--accent-bg);color:var(--accent);flex:1;border-color:var(--accent-bg);"><span style="display:flex;justify-content:center;align-items:center;gap:6px;">${I.move} Pindah</span></button>
+      <button class="btn primary" onclick="deleteSelected()" style="background:var(--danger);box-shadow:0 4px 15px rgba(255,69,58,0.4);flex:2;" id="del-btn">Hapus ${S.selected.size} Foto</button>
+    </div>
+    ` : ''}
+  `;
+
+  if(S.tab==='up') up($('#c'));
+  if(S.tab==='gal') gal($('#c'));
+  if(S.tab==='map') map($('#c'));
+  if(S.tab==='ex') ex($('#c'));
+
+  setTimeout(initLazyLoad, 100);
+}
+
+/* ---------- Home & Modals ---------- */
+function home(a){
+  a.innerHTML=`
+    <header class="appbar">
+      <div class="title-wrap"><h1>Proyek</h1><p>Dokumentasi lapangan</p></div>
+      <button class="icon-btn" onclick="$('#import-file').click()" title="Import Proyek">${I.upload}</button>
+      <button class="icon-btn" onclick="openModal('new')">${I.plus}</button>
+    </header>
+    <input type="file" id="import-file" accept=".zip" multiple hidden onchange="importProject(this)">
+    <div class="folders-grid">
+      ${P.map((p,i)=>{
+        const c=FOLDER_COLORS[i%FOLDER_COLORS.length], fs=PH.filter(f=>f.pid===p.id);
+        const peeks=[0,1,2].map(k=>fs[k]?`<img class="peek" src="${url(fs[k])}">`:`<div class="peek">${k===1?E(p.name.slice(0,1).toUpperCase()):''}</div>`).join('');
+        return `<div class="folder-card" style="--col:${c[0]};--fg:${c[1]};--sub:${c[2]}" onclick="S.pid='${p.id}';S.tab='gal';render()">
+          <div class="folder-shell"><div class="peeks">${peeks}</div>
+            <div class="folder-front"><div class="folder-title">${E(p.name)}</div>
+              <div class="folder-bottom"><span class="folder-sub">${fs.length} foto · ${p.jobs.length} jenis</span>
+                <button class="folder-badge" onclick="event.stopPropagation();openModal('edit','${p.id}')">${I.more}</button></div>
+            </div></div></div>`;
+      }).join('')}
+      <button class="folder-add" onclick="openModal('new')">${I.plus}<span>Tambah Folder</span></button>
+    </div>
+    ${!P.length?empty(I.folder,'Belum ada proyek','Ketuk tombol + di atas untuk membuat proyek baru.'):''}
+  `;
+}
+function openModal(type, id){
+  const bg=$('#modal-bg'), mc=$('#modal-content');
+  bg.classList.add('show');
+  if(type==='new'){
+    mc.innerHTML=`<div class="modal-title">Proyek Baru</div><div class="stack"><input id="np" placeholder="Nama proyek" autocomplete="off"><button class="btn primary" onclick="addP()">Buat Proyek</button><button class="btn" onclick="closeModal()">Batal</button></div>`;
+    setTimeout(()=>$('#np')?.focus(), 100);
+  } else if(type==='edit'){
+    const p = P.find(x=>x.id===id);
+    mc.innerHTML=`<div class="modal-title">Pengaturan Proyek</div><div class="stack">
+      <input id="ep" value="${E(p.name)}" autocomplete="off">
+      <button class="btn primary" onclick="saveP('${id}')">Simpan Perubahan</button>
+      <button class="btn" onclick="exportProject('${id}')" style="background:var(--accent-bg);color:var(--accent);border-color:var(--accent-bg);">${I.download} Export Proyek (ZIP)</button>
+      <button class="btn danger" onclick="delP('${id}')">Hapus Proyek Ini</button>
+      <button class="btn" onclick="closeModal()">Batal</button>
+    </div>`;
+  }
+}
+function closeModal(e){ if(e && e.target.id !== 'modal-bg') return; $('#modal-bg').classList.remove('show'); }
+async function addP(){
+  const n=$('#np').value.trim(); if(!n)return;
+  const p={id:uid(),name:n,jobs:['Galian','Penyambungan pipa','Urugan']};
+  P.push(p); await put('p',p); closeModal(); S.pid=p.id; S.tab='gal'; render();
+}
+async function saveP(id){
+  const n=$('#ep').value.trim(); if(!n)return;
+  const p=P.find(x=>x.id===id); p.name=n; await put('p',p); closeModal(); render();
+}
+async function delP(id){
+  if(!confirm('Hapus proyek ini BESERTA SEMUA FOTONYA?'))return;
+  const pfs = PH.filter(f=>f.pid===id);
+  P = P.filter(x=>x.id!==id); PH = PH.filter(f=>f.pid!==id);
+  await tx('p','readwrite',s=>s.delete(id));
+  for(let f of pfs){ try{ await del('f',f.id); }catch(e){} }
+  closeModal(); render();
+}
+
+/* ---------- Helper ZIP & Import ---------- */
+function jsonBlob(obj){
+  return new Blob([JSON.stringify(obj, null, 2)], {type:'application/json'});
+}
+function loadScript(src){
+  return new Promise((ok,no)=>{
+    const s=document.createElement('script');
+    s.src=src;
+    s.onload=ok;
+    s.onerror=no;
+    document.head.appendChild(s);
+  });
+}
+async function ensureJSZip(){
+  if(window.JSZip) return;
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  if(!window.JSZip) throw new Error('JSZip gagal dimuat. Periksa koneksi internet.');
+}
+
+/* ---------- Fitur Import / Export Proyek ---------- */
+async function exportProject(id) {
+  const p = P.find(x=>x.id===id);
+  if(!p) return;
+  const pfs = PH.filter(f=>f.pid===id);
+
+  if(pfs.length === 0) {
+    if(!confirm('Proyek ini belum ada fotonya. Tetap export?')) return;
+  }
+
+  const totalBytes = pfs.reduce((a,f)=>a + (f.blob ? f.blob.size : 0), 0);
+  
+  const MAX_CHUNK_BYTES = 300 * 1024 * 1024; 
+  const CHUNK_SIZE = 50;
+  
+  let chunks = [];
+  if (totalBytes > MAX_CHUNK_BYTES) {
+    if(!confirm(`Ukuran proyek sangat besar (${(totalBytes/1048576).toFixed(1)} MB). File ZIP akan dipecah menjadi beberapa bagian. Lanjutkan?`)) return;
+    for (let i = 0; i < pfs.length; i += CHUNK_SIZE) {
+      chunks.push(pfs.slice(i, i + CHUNK_SIZE));
+    }
+  } else {
+    chunks.push(pfs);
+  }
+
+  const mc = $('#modal-content');
+
+  for (let part = 1; part <= chunks.length; part++) {
+    const chunk = chunks[part - 1];
+    
+    if (mc) {
+      mc.innerHTML = `<div class="modal-title">Menyiapkan Export (Bagian ${part}/${chunks.length})...</div>
+        <p style="text-align:center;color:var(--muted)">Membuat file ZIP. Jangan tutup halaman ini.</p>`;
+    }
+    await new Promise(r=>setTimeout(r, 80));
+
+    try {
+      const photoMeta = chunk.map(({blob, ...rest}) => rest);
+      const meta = {
+        app: 'dokfoto',
+        version: 2,
+        part: part,
+        totalParts: chunks.length,
+        exportedAt: new Date().toISOString(),
+        project: p,
+        photos: photoMeta
+      };
+
+      const files = [
+        { name: 'project.json', blob: jsonBlob({ project: p, photos: photoMeta }) },
+        { name: 'metadata.json', blob: jsonBlob(meta) }
+      ];
+
+      let done = 0;
+      for (const f of chunk) {
+        files.push({ name: `photos/${f.id}.jpg`, blob: await withGps(f.blob,f.lat,f.lng,f.date) });
+        done++;
+        if (mc && done % 5 === 0) {
+          mc.innerHTML = `<div class="modal-title">Menyiapkan Export (Bagian ${part}/${chunks.length})...</div>
+            <p style="text-align:center;color:var(--muted)">${done}/${chunk.length} foto diproses.</p>`;
+        }
+        await new Promise(r=>setTimeout(r, 0));
+      }
+
+      const content = await zip(files);
+      const safeName = p.name.replace(/[^a-z0-9]/gi, '_');
+      const suffix = chunks.length > 1 ? `_Bagian${part}` : '';
+      const file = new File([content], `Backup_${safeName}${suffix}.zip`, {type:'application/zip'});
+
+      if (navigator.canShare && navigator.canShare({files:[file]})) {
+        await navigator.share({files:[file], title: 'Backup Proyek'});
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(content);
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+      }
+
+      if (part < chunks.length) {
+        await new Promise(r => setTimeout(r, 1500));
+      }
+
+    } catch(e) {
+      alert('Gagal membuat backup: ' + e.message);
+      return;
+    }
+  }
+
+  closeModal();
+}
+
+async function importProject(input) {
+  const files = [...input.files];
+  input.value = '';
+  if(!files.length) return;
+
+  try {
+    await ensureJSZip();
+
+    // Kelompokkan ZIP berdasarkan ID proyek aslinya
+    const groups = {}; 
+
+    for (const file of files) {
+      const zipFile = await JSZip.loadAsync(file);
+      const projFile = zipFile.file('project.json');
+      if(!projFile) throw new Error(`File project.json tidak ditemukan di ${file.name}.`);
+
+      const data = JSON.parse(await projFile.async('string'));
+      const key = data.project.id || data.project.name;
+
+      if (!groups[key]) {
+        groups[key] = {
+          project: data.project,
+          photos: []
+        };
+      }
+
+      const photos = data.photos || [];
+      for (let pMeta of photos) {
+        const imgFile = zipFile.file(`photos/${pMeta.id}.jpg`);
+        if (imgFile) {
+          groups[key].photos.push({ pMeta, imgFile });
+        }
+      }
+    }
+
+    let totalProjects = 0;
+    let totalPhotos = 0;
+
+    // Proses setiap kelompok menjadi satu proyek
+    for (const key in groups) {
+      const group = groups[key];
+      const newProjId = uid();
+      const newProj = {
+        ...group.project,
+        id: newProjId,
+        name: group.project.name + ' (Import)'
+      };
+
+      P.push(newProj);
+      await put('p', newProj);
+      totalProjects++;
+
+      const importedPhotoIds = new Set();
+
+      for (let item of group.photos) {
+        const { pMeta, imgFile } = item;
+        
+        // Cegah foto dobel kalau ZIP yang sama tidak sengaja di-import 2x
+        if (importedPhotoIds.has(pMeta.id)) continue; 
+        importedPhotoIds.add(pMeta.id);
+
+        const blob = await imgFile.async('blob');
+        const newPhoto = { ...pMeta, id: uid(), pid: newProjId, blob: blob };
+        PH.push(newPhoto);
+        await put('f', newPhoto);
+        totalPhotos++;
+      }
+    }
+
+    alert(`Berhasil mengimport ${totalProjects} proyek dengan total ${totalPhotos} foto.`);
+    render();
+
+  } catch(e) {
+    alert('Gagal import: ' + e.message);
+  }
+}
+
+/* ---------- Upload ---------- */
+function up(c){
+  const p=proj();
+  const preset = QUALITY_PRESETS[S.upQ] || QUALITY_PRESETS.balanced;
+
+  c.innerHTML=`
+    <div class="card stack">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:8px;font-weight:600;">Pilih metode unggah. Tanggal & Peta dibaca otomatis dari EXIF.</p>
+      <div class="upload-grid">
+        <button class="upload-btn" onclick="$('#fg').click()">
+          ${I.image}<span>Galeri</span>
+        </button>
+        <button class="upload-btn" onclick="$('#fc').click()">
+          ${I.camera}<span>Kamera</span>
+        </button>
+      </div>
+    </div>
+
+    <input type="file" id="fg" accept="image/*" multiple hidden onchange="addF(this, 'gallery')">
+    <input type="file" id="fc" accept="image/*" capture="environment" hidden onchange="addF(this, 'camera')">
+
+    <div class="card stack" style="margin-top:20px">
+      <label class="field-label">Kualitas Simpan</label>
+      <div class="segmented" style="margin:0">
+        ${Object.entries(QUALITY_PRESETS).map(([k,v])=>`
+          <button class="${S.upQ===k?'on':''}" onclick="S.upQ='${k}';render()">
+            ${v.label}
+          </button>
+        `).join('')}
+      </div>
+      <p style="font-size:11px;color:var(--muted);text-align:center">
+        ${preset.desc} · ${preset.label}
+      </p>
+    </div>
+
+    <div class="card stack" style="margin-top:20px">
+      <label class="field-label">Pilih Kategori Saat Ini</label>
+      <select id="uj">
+        <option value="">Tanpa Kategori</option>
+        ${p.jobs.map(j=>`<option value="${E(j)}" ${S.uploadJob===j?'selected':''}>${E(j)}</option>`).join('')}
+      </select>
+    </div>
+
+    <div class="card stack" style="margin-top:20px">
+      <label class="field-label">Kelola Jenis Pekerjaan</label>
+      <div class="chips-container">
+        ${p.jobs.map((j,i)=>`<span class="chip">${E(j)}<button onclick="rmJ(${i})">✕</button></span>`).join('')}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="nj" placeholder="Tambah jenis baru..." style="flex:1" autocomplete="off">
+        <button class="btn primary" onclick="addJ()" style="width:auto;padding:0 20px">Tambah</button>
+      </div>
+    </div>
+
+    <p style="text-align:center;margin-top:20px;font-weight:700;color:var(--accent)">${S.msg}</p>
+  `;
+}
+
+async function addJ(){
+  const inp=$('#nj'),v=inp?inp.value.trim():'',p=proj();
+  if(!v||p.jobs.includes(v))return;
+  p.jobs.push(v);
+  await put('p',p);
+  render();
+}
+
+async function rmJ(i){
+  const p=proj();
+  if(!confirm(`Hapus jenis "${p.jobs[i]}"?`)) return;
+  p.jobs.splice(i,1);
+  await put('p',p);
+  render();
+}
+
+function gps(){
+  return new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(x=>r([x.coords.latitude,x.coords.longitude]),()=>r([null,null]),{timeout:5000,maximumAge:6e4}):r([null,null]));
+}
+
+async function shrink(file, preset){
+  const originalSize = file.size;
+  const originalHash = await sha256Blob(file);
+
+  let b;
+  try {
+    b = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch (err) {
+    b = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Format gambar tidak didukung browser ini'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  const k = Math.min(1, preset.max / Math.max(b.width, b.height));
+  const cv = document.createElement('canvas');
+  cv.width = b.width * k;
+  cv.height = b.height * k;
+  cv.getContext('2d').drawImage(b, 0, 0, cv.width, cv.height);
+
+  const blob = await new Promise((resolve, reject) => {
+    cv.toBlob(b => {
+      if (b) resolve(b);
+      else reject(new Error('Gagal mengompres gambar ke JPEG'));
+    }, 'image/jpeg', preset.q);
+  });
+
+  return { blob, originalSize, originalHash };
+}
+
+async function recompressBlob(blob, preset) {
+  const b = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  const k = Math.min(1, preset.max / Math.max(b.width, b.height));
+  const cv = document.createElement('canvas');
+  cv.width = b.width * k;
+  cv.height = b.height * k;
+  cv.getContext('2d').drawImage(b, 0, 0, cv.width, cv.height);
+  return await new Promise(r => cv.toBlob(r, 'image/jpeg', preset.q));
+}
+
+async function addF(inp, source){
+  const fs=[...inp.files]; inp.value='';
+  if(!fs.length)return;
+
+  const uj=$('#uj');
+  const job = uj ? uj.value : '';
+  const preset = QUALITY_PRESETS[S.upQ] || QUALITY_PRESETS.balanced;
+
+  let n=0, saved=0, skipped=0;
+
+  try{
+    for(const f of fs){
+      S.msg=`Memproses ${++n}/${fs.length}…`; render();
+
+      const m = await readPhotoMeta(f, source === 'camera');
+      const d = source === 'camera' ? iso(new Date()) : iso(m.date);
+      const lat = m.lat, lng = m.lng;
+
+      const { blob: small, originalSize, originalHash } = await shrink(f, preset);
+      const blob = await withGps(small, lat, lng, m.date);
+
+      const dup = findDuplicate({
+        pid: S.pid,
+        size: originalSize,
+        hash: originalHash,
+        date: d,
+        job
+      });
+
+      if (dup) {
+        if (!validGps(dup.lat, dup.lng) && validGps(lat, lng)) {
+          Object.assign(dup, { lat, lng, blob: await withGps(dup.blob, lat, lng, m.date) });
+          await put('f', dup);
+        }
+        skipped++;
+        continue;
+      }
+
+      const r={
+        id:uid(), pid:S.pid, date:d, job,
+        lat, lng, ts:Date.now()+n,
+        size: originalSize,
+        hash: originalHash,
+        blob
+      };
+
+      PH.push(r); await put('f',r);
+      saved++;
+    }
+  }catch(e){
+    console.error('Upload Error:', e);
+    S.msg = 'Gagal: ' + (e.message || 'Memori penuh / format tidak didukung');
+    render(); 
+    return;
+  }
+
+  S.msg = skipped > 0
+    ? `✓ ${saved} foto tersimpan · ${skipped} duplikat dilewati`
+    : `✓ ${saved} foto tersimpan`;
+  render();
+}
+
+/* ---------- Galeri ---------- */
+function toggleSelect(){
+  S.selMode = !S.selMode;
+  S.selected.clear();
+  render();
+}
+
+function handlePhotoClick(id) {
+  if (S.selMode) {
+    const btn = document.querySelector(`.photo[data-id="${id}"]`);
+    if (S.selected.has(id)) {
+      S.selected.delete(id);
+      if (btn) btn.classList.remove('selected');
+    } else {
+      S.selected.add(id);
+      if (btn) btn.classList.add('selected');
+    }
+    const delBtn = document.getElementById('del-btn');
+    if (delBtn) delBtn.textContent = `Hapus ${S.selected.size} Foto`;
+  } else {
+    view(id);
+  }
+}
+
+function gal(c){
+  const fs=pf(), by=S.by;
+  let list = S.flt ? fs.filter(f=>f.date===S.flt) : fs;
+
+  if (S.fltJob) {
+    list = list.filter(f => (f.job || 'Tanpa Kategori') === S.fltJob);
+  }
+
+  c.innerHTML=`
+    ${S.view==='list'?`<div class="segmented">
+      <button class="${by==='date'?'on':''}" onclick="S.by='date';S.fltJob=null;render()">Per tanggal</button>
+      <button class="${by==='job'?'on':''}" onclick="S.by='job';S.fltJob=null;render()">Per jenis</button>
+    </div>`:''}
+
+    ${S.view==='cal'?cal(fs):''}
+
+    ${S.flt?`<div style="text-align:center;margin-bottom:16px"><button class="btn" onclick="S.flt=null;render()" style="width:auto;padding:8px 16px;font-size:13px">Tampilkan Semua Tanggal</button></div>`:''}
+    ${S.fltJob?`<div style="text-align:center;margin-bottom:16px"><button class="btn" onclick="S.fltJob=null;render()" style="width:auto;padding:8px 16px;font-size:13px">Kembali ke Kategori</button></div>`:''}
+
+    ${(S.view==='list' && by==='job' && !S.fltJob && !S.flt) ? groupsCards(fs) : ''}
+
+    ${((S.view==='list' && by==='date') || S.flt) ? groups(list,'date') : ''}
+    ${(S.fltJob && !S.flt) ? groups(list,'date') : ''}
+
+    ${!fs.length?empty(I.image,'Belum ada foto','Ketuk tombol + di bawah untuk menambahkan.'):''}
+  `;
+}
+
+function groupsCards(fs) {
+  const seen = new Set();
+
+  const unique = (fs || []).filter(f => {
+    if (!f || !f.id || seen.has(f.id)) return false;
+    seen.add(f.id);
+    return true;
+  });
+
+  const g = { 'Tanpa Kategori': [] };
+
+  unique.forEach(f => {
+    const k = f.job || 'Tanpa Kategori';
+    (g[k] = g[k] || []).push(f);
+  });
+
+  const sortedKeys = Object.keys(g).sort((a, b) => {
+    if (a === 'Tanpa Kategori') return -1;
+    if (b === 'Tanpa Kategori') return 1;
+    return a.localeCompare(b);
+  });
+
+  return `<div class="cat-card-container">
+    ${sortedKeys.map((k, i) => {
+      const encoded = encodeURIComponent(k).replace(/'/g, '%27');
+      return `
+      <div class="cat-card"
+           style="background: ${CARD_COLORS[i % CARD_COLORS.length]}"
+           onclick="S.fltJob=decodeURIComponent('${encoded}');render()">
+        <div class="cat-card-content">
+          <h2>${E(k)}</h2>
+          <p>${g[k].length} Foto</p>
+        </div>
+        <button type="button" class="plus-btn"
+          onclick="event.stopPropagation(); S.tab='up'; S.uploadJob=decodeURIComponent('${k === 'Tanpa Kategori' ? '' : encoded}'); render();">
+          ${I.plus}
+        </button>
+      </div>
+      `;
+    }).join('')}
+  </div>`;
+}
+
+function groups(list, by) {
+  const seen = new Set();
+
+  const unique = (list || []).filter(f => {
+    if (!f || !f.id || seen.has(f.id)) return false;
+    seen.add(f.id);
+    return true;
+  });
+
+  const g = {};
+
+  unique.forEach(f => {
+    const k = by === 'date' ? f.date : (f.job || 'Tanpa jenis');
+    (g[k] = g[k] || []).push(f);
+  });
+
+  return Object.keys(g)
+    .sort((a, b) => by === 'date' ? b.localeCompare(a) : a.localeCompare(b))
+    .map(k => `
+      <h2 style="font-size:18px;font-weight:800;margin:20px 20px 10px">
+        ${by === 'date' ? lbl(k) : E(k)}
+      </h2>
+      <div class="photo-grid">
+        ${g[k].sort((a, b) => a.ts - b.ts).map(f => `
+          <button class="photo ${S.selMode ? 'sel-mode' : ''} ${S.selected.has(f.id) ? 'selected' : ''}"
+                  data-id="${f.id}"
+                  onclick="handlePhotoClick('${f.id}')">
+            <img data-src="${url(f)}"
+                 src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+                 loading="lazy"
+                 class="lazy-img">
+            ${S.selMode ? `<div class="check"></div>` : ''}
+          </button>
+        `).join('')}
+      </div>
+    `).join('');
+}
+
+function cal(fs){
+  const m=S.cm,y=m.getFullYear(),mo=m.getMonth(),first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate();
+  let h=`<div class="calendar-head" style="display:flex;justify-content:space-between;align-items:center;margin:10px 20px 16px"><button class="icon-btn" onclick="S.cm=new Date(${y},${mo-1},1);render()">${I.back}</button><h2 style="font-size:22px;font-weight:800">${BLN[mo]} ${y}</h2><button class="icon-btn" onclick="S.cm=new Date(${y},${mo+1},1);render()" style="transform:rotate(180deg)">${I.back}</button></div><div class="calendar" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 20px">${HARI.map(x=>`<div style="text-align:center;font-size:11px;color:var(--muted);font-weight:700">${x.slice(0,3)}</div>`).join('')}${'<div></div>'.repeat(first)}`;
+  for(let d=1;d<=n;d++){
+    const k=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'), photos=fs.filter(x=>x.date===k);
+    h+=`<button onclick="${photos.length?`S.flt='${k}';S.view='list';S.by='date';render()`:''}" style="aspect-ratio:1;border-radius:50%;background:${photos.length?'var(--accent-bg)':'transparent'};color:${photos.length?'var(--accent)':'var(--text)'};font-weight:700;display:flex;align-items:center;justify-content:center;position:relative;${k===iso(new Date())?'border:2px solid var(--accent)':''}">${photos.length?`<img src="${url(photos[0])}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;opacity:0.5">`:''}<span style="position:relative;z-index:1;">${d}</span></button>`;
+  }
+  return h+'</div>';
+}
+
+function view(id){
+  if(S.selMode) return;
+  const f=PH.find(x=>x.id===id); if(!f)return;
+  const v=$('#vw'); v.style.display='flex';
+  v.innerHTML=`<div class="viewer-bar"><div style="flex:1"><b>${E(f.job||'Tanpa Kategori')}</b><span>${lbl(f.date)}${validGps(f.lat,f.lng)?` · ${f.lat.toFixed(6)}, ${f.lng.toFixed(6)}`:' · tanpa lokasi'}</span></div><button class="icon-btn" onclick="savePhotoFile(PH.find(x=>x.id==='${id}'))" style="background:rgba(255,255,255,0.2);color:#FFF">${I.download}</button><button class="icon-btn" onclick="delSingle('${id}')" style="background:rgba(255,255,255,0.2);color:#FFF">${I.trash}</button><button class="icon-btn" onclick="$('#vw').style.display='none'" style="background:rgba(255,255,255,0.2);color:#FFF">${I.close}</button></div><img src="${url(f)}">`;
+}
+
+async function delSingle(id){
+  if(!confirm('Hapus foto ini?'))return;
+  PH=PH.filter(f=>f.id!==id); try{await del('f',id)}catch(e){}
+  $('#vw').style.display='none'; render();
+}
+
+async function deleteSelected(){
+  if(!S.selected.size) return;
+  if(!confirm(`Hapus ${S.selected.size} foto yang dipilih?`)) return;
+  for(let id of S.selected){
+    PH = PH.filter(f => f.id !== id);
+    try{ await del('f', id); }catch(e){}
+  }
+  S.selMode = false;
+  S.selected.clear();
+  render();
+}
+
+function openMoveCategoryModal() {
+  if(!S.selected.size) {
+    alert('Pilih foto terlebih dahulu.');
+    return;
+  }
+
+  const p = proj();
+  const bg = $('#modal-bg');
+  const mc = $('#modal-content');
+  bg.classList.add('show');
+
+  mc.innerHTML = `
+    <div class="modal-title">Pindah Kategori</div>
+    <p style="text-align:center;font-size:14px;color:var(--muted);margin-bottom:16px;">
+      Pindahkan ${S.selected.size} foto ke:
+    </p>
+    <div class="stack">
+      <select id="move-cat-select">
+        <option value="">Tanpa Kategori</option>
+        ${(p.jobs || []).map(j => `<option value="${E(j)}">${E(j)}</option>`).join('')}
+      </select>
+
+      <button type="button" class="btn primary" id="move-cat-btn"
+        onclick="moveSelectedCategory(event)">
+        Pindahkan
+      </button>
+
+      <button type="button" class="btn" onclick="closeModal()">
+        Batal
+      </button>
+    </div>
+  `;
+}
+
+async function moveSelectedCategory(ev) {
+  if (ev) {
+    ev.preventDefault();
+    ev.stopPropagation();
+  }
+
+  const sel = $('#move-cat-select');
+  const btn = $('#move-cat-btn');
+  const newJob = sel ? sel.value : '';
+
+  const ids = [...new Set(S.selected)];
+
+  if (!ids.length) return;
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Memindahkan...';
+  }
+
+  try {
+    let moved = 0;
+    let skipped = 0;
+
+    for (const id of ids) {
+      const f = PH.find(x => x.id === id);
+      if (!f) continue;
+
+      const oldJob = f.job || '';
+
+      if (oldJob === newJob) {
+        skipped++;
+        continue;
+      }
+
+      f.job = newJob;
+
+      try {
+        await put('f', f);
+        moved++;
+      } catch (err) {
+        f.job = oldJob;
+        throw err;
+      }
+    }
+
+    const seen = new Set();
+    PH = PH.filter(f => {
+      if (!f || !f.id || seen.has(f.id)) return false;
+      seen.add(f.id);
+      return true;
+    });
+
+    closeModal();
+    S.selMode = false;
+    S.selected.clear();
+    render();
+
+    console.log(`Pindah kategori selesai: ${moved} dipindah, ${skipped} dilewati.`);
+  } catch (err) {
+    alert('Gagal memindahkan kategori: ' + err.message);
+
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Pindahkan';
+    }
+  }
+}
+
+/* ---------- PETA FOTO ---------- */
+function map(c){
+  const fs=pf().filter(f=>validGps(f.lat,f.lng));
+  const no=pf().length-fs.length;
+  if(!fs.length){
+    c.innerHTML=empty(I.map,'Belum ada foto berlokasi','Di iPhone: saat memilih foto, ketuk Opsi lalu aktifkan Lokasi.');
+    return;
+  }
+  c.innerHTML=`<div id="map-container" style="position:relative"></div>
+    <p style="text-align:center;color:var(--muted);font-size:13px;margin:12px 20px">${fs.length} foto di peta${no?` · ${no} tanpa lokasi`:''}</p>`;
+  PhotoMap.mount($('#map-container'),fs.map(f=>({id:f.id,f,lat:f.lat,lng:f.lng,time:f.ts,title:f.job||'Tanpa Kategori',sub:lbl(f.date)})));
+}
+
+/* ---------- Export Foto ---------- */
+function ex(c){
+  const p=proj();
+  const totalFoto = pf().length;
+  const chunks = Math.ceil(totalFoto / 50);
+  const exp = S.exp || 'job-date';
+  S.exp = exp;
+  const eq = EXPORT_QUALITY[S.expQ] || EXPORT_QUALITY.original;
+
+  c.innerHTML=`
+    <h2 style="font-size:18px;font-weight:800;margin:0 20px 16px">Ekspor Lokal (ZIP)</h2>
+    <div class="card stack"><button class="btn" onclick="$('#modal-bg').classList.add('show');exportProject(S.pid)">Backup Proyek (ZIP, bisa di-import)</button></div>
+
+    <div class="card stack">
+      <label class="field-label">Kualitas Export</label>
+      <div class="segmented" style="margin:0;flex-direction:column">
+        ${Object.entries(EXPORT_QUALITY).map(([k,v])=>`
+          <button class="${S.expQ===k?'on':''}" onclick="S.expQ='${k}';render()" style="text-align:left;padding:12px">
+            <b>${v.label}</b><br><span style="font-size:11px;color:var(--muted)">${v.desc}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="segmented" style="flex-direction:column">
+      ${[['job','Folder Jenis Pekerjaan'],['date','Folder Tanggal'],['job-date','Jenis › Tanggal']].map(([k,t])=>`<button class="${exp===k?'on':''}" onclick="S.exp='${k}';render()" style="text-align:left;padding:14px">${t}</button>`).join('')}
+    </div>
+
+    <div class="card stack">
+      <label class="field-label">Filter Jenis (Opsional)</label>
+      <select id="xj">
+        <option value="">Semua jenis</option>
+        <option value="__none__">Tanpa Kategori</option>
+        ${p.jobs.map(j=>`<option value="${E(j)}">${E(j)}</option>`).join('')}
+      </select>
+
+      <label class="field-label" style="margin-top:8px">Rentang Tanggal (Opsional)</label>
+      <div style="display:flex;gap:10px">
+        <input type="date" id="xd1" style="flex:1" title="Dari tanggal">
+        <input type="date" id="xd2" style="flex:1" title="Sampai tanggal">
+      </div>
+      <p style="font-size:11px;color:var(--muted)">Kosongkan jika ingin mengekspor semua tanggal.</p>
+    </div>
+
+    <div class="card stack">
+      <label class="field-label">Pilih Bagian Download</label>
+      <select id="xpart" style="margin-bottom:10px">
+        ${totalFoto > 0 ? Array.from({length: chunks}, (_, i) => {
+          const part = i + 1;
+          const start = i * 50 + 1;
+          const end = Math.min(part * 50, totalFoto);
+          return `<option value="${part}">Bagian ${part} (Foto ${start}-${end})</option>`;
+        }).join('') : '<option value="1">Belum ada foto</option>'}
+      </select>
+      
+      <button class="btn primary" onclick="doZip()" ${totalFoto === 0 ? 'disabled' : ''}>Download ZIP Terpilih</button>
+      <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:10px;font-weight:500" id="xs">Pilih bagian yang ingin didownload.</p>
+    </div>
+  `;
+}
+
+const T=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=~0;for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^(c>>>8);return ~c>>>0};
+
+async function zip(files){
+  const en=new TextEncoder(),out=[],cd=[];let off=0;
+
+  for(const f of files){
+    const nm=en.encode(f.name);
+    const d=new Uint8Array(await f.blob.arrayBuffer());
+    const c=crc(d);
+
+    const h=new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[6,0x800,2],[8,0,2],[10,0,2],[12,0x21,2],[14,c,4],[18,d.length,4],[22,d.length,4],[26,nm.length,2],[28,0,2]]
+      .forEach(([o,v,s])=>s==4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+
+    out.push(h.buffer,nm,d);
+
+    const e=new DataView(new ArrayBuffer(46));
+    [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x800,2],[10,0,2],[12,0,2],[14,0x21,2],[16,c,4],[20,d.length,4],[24,d.length,4],[28,nm.length,2],[42,off,4]]
+      .forEach(([o,v,s])=>s==4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+
+    cd.push(e.buffer,nm);
+    off+=30+nm.length+d.length;
+  }
+
+  const cs=cd.reduce((a,b)=>a+b.byteLength,0),z=new DataView(new ArrayBuffer(22));
+  z.setUint32(0,0x06054b50,true);
+  z.setUint16(8,files.length,true);
+  z.setUint16(10,files.length,true);
+  z.setUint32(12,cs,true);
+  z.setUint32(16,off,true);
+
+  const blob = new Blob([...out,...cd,z.buffer],{type:'application/zip'});
+  out.length = 0;
+  cd.length = 0;
+  return blob;
+}
+
+async function exportBlobFor(f, mode){
+  if(mode === 'original') return f.blob;
+  const preset = mode === 'wa'
+    ? { max: 2048, q: 0.75 }
+    : { max: 1600, q: 0.70 };
+  return await recompressBlob(f.blob, preset);
+}
+
+async function doZip(){
+  const part = parseInt($('#xpart').value, 10);
+  const j=$('#xj').value;
+  const d1=$('#xd1').value;
+  const d2=$('#xd2').value;
+  const xs=$('#xs');
+  const exp = S.exp || 'job-date';
+  const expQ = S.expQ || 'original';
+
+  let fs=pf().filter(f=>{
+    let matchJ = !j || (j === '__none__' ? !f.job : f.job === j);
+    let matchD = true;
+    if(d1 && d2) matchD = f.date >= d1 && f.date <= d2;
+    else if(d1) matchD = f.date >= d1;
+    else if(d2) matchD = f.date <= d2;
+    return matchJ && matchD;
+  });
+
+  if(!fs.length){ xs.textContent='Tidak ada foto yang cocok dengan filter.'; return; }
+
+  const CHUNK_SIZE = 50;
+  const startIdx = (part - 1) * CHUNK_SIZE;
+  const chunk = fs.slice(startIdx, startIdx + CHUNK_SIZE);
+
+  if(!chunk.length) { xs.textContent = 'Bagian ini kosong.'; return; }
+
+  const btn = $('.btn.primary');
+  if (btn) btn.disabled = true;
+  
+  xs.textContent = `Memproses Bagian ${part}...`;
+
+  const cl=s=>(s||'Tanpa Kategori').replace(/[\\/:*?"<>|]/g,'_');
+  const projName = cl(proj().name);
+  const dateStr = iso(new Date());
+
+  const files = [];
+
+  let done = 0;
+  for (const f of chunk.sort((a,b)=>a.ts-b.ts)) {
+    const blob = await withGps(await exportBlobFor(f, expQ), f.lat, f.lng, f.date);
+    const jb=cl(f.job);
+    const dir = exp==='job' ? jb : exp==='date' ? f.date : jb+'/'+f.date;
+    const fileName = dir + '/foto_' + f.id + '.jpg';
+
+    files.push({ name: fileName, blob });
+    done++;
+    if (done % 5 === 0) xs.textContent = `Memproses ${done}/${chunk.length}...`;
+    await new Promise(r=>setTimeout(r, 0));
+  }
+
+  const nm = `${projName}_${dateStr}_Bagian${part}.zip`;
+
+  try {
+    const b = await zip(files);
+    const file = new File([b], nm, {type:'application/zip'});
+
+    let shared = false;
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try {
+        await navigator.share({files:[file]});
+        shared = true;
+        xs.textContent = `✓ Bagian ${part} berhasil dibagikan!`;
+      } catch (shareErr) {
+        if(shareErr.name === 'AbortError') { xs.textContent = 'Dibatalkan.'; return; }
+        shared = false;
+      }
+    }
+
+    if (!shared) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = nm;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+      xs.textContent = `✓ Bagian ${part} terunduh!`;
+    }
+
+  } catch(err) {
+    xs.textContent = 'Gagal menyimpan. Pastikan memori HP cukup.';
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* ---------- Lazy Loader ---------- */
+function initLazyLoad() {
+  const images = document.querySelectorAll('.lazy-img');
+  const observer = new IntersectionObserver((entries, obs) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const img = entry.target;
+        img.src = img.getAttribute('data-src');
+        obs.unobserve(img);
+      }
+    });
+  }, { rootMargin: '200px' });
+  images.forEach(img => observer.observe(img));
+}
+
+/* ---------- Init ---------- */
+(async()=>{
+  try{
+    await open();
+    P=await all('p');
+    PH=await all('f');
+    S.pid=PROJ.d;
+    if(!S.exp) S.exp='job-date';
+    if(!S.upQ) S.upQ='balanced';
+    if(!S.expQ) S.expQ='original';
+    if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();
+  }catch(e){
+    db=null;
+    const w=$('#warn');
+    w.style.display='block';
+    w.textContent='Penyimpanan HP gagal dimuat. Gunakan Safari.';
+  }
+  render();
+})();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script src="menu.js"></script>
+</body>
+</html>

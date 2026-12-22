@@ -1,0 +1,26 @@
+.app-switch{display:flex;gap:4px;padding:4px;margin:0 0 14px;background:rgba(255,255,255,.65);border:1px solid #fff;border-radius:999px;box-shadow:0 6px 18px rgba(20,25,35,.07)}
+.app-switch a{flex:1;text-align:center;padding:9px 6px;border-radius:999px;font-size:13px;font-weight:700;color:#6E737D;text-decoration:none}
+.app-switch a.on{background:#18181B;color:#fff}
+.pm-icon{background:none;border:0}
+.pm-pin{position:relative;width:68px;height:68px;border:3px solid #fff;border-radius:14px;background:#ddd;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+.pm-pin::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.pm-pin img{width:100%!important;height:100%!important;object-fit:cover;border-radius:11px;display:block}
+.pm-pin b{position:absolute;left:6px;bottom:3px;color:#fff;font-size:13px;text-shadow:0 1px 4px #000}
+.pm-ctl{position:absolute;right:12px;top:130px;z-index:1000;display:flex;flex-direction:column;background:rgba(255,255,255,.92);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.pm-ctl button{width:44px;height:48px;border:0;background:none;font-size:20px;color:#007AFF;cursor:pointer}
+.pm-view,.pm-sheet{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;font-family:-apple-system,Helvetica,Arial,sans-serif}
+.pm-view{background:#000;color:#fff}
+.pm-sheet{background:#F2F2F7;color:#18181B}
+.pm-bar{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
+.pm-bar div{flex:1;min-width:0}
+.pm-bar b,.pm-bar span{display:block}
+.pm-bar span{font-size:12px;opacity:.65}
+.pm-round,.pm-pill{border:0;border-radius:999px;height:38px;min-width:38px;background:rgba(127,127,127,.25);color:inherit;font-weight:700;cursor:pointer}
+.pm-pill{padding:0 14px}
+.pm-view img{flex:1;min-height:0;width:100%;object-fit:contain}
+.pm-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px calc(14px + env(safe-area-inset-bottom));font-size:13px}
+.pm-foot span{width:100%}
+.pm-foot a,.pm-foot button{flex:1;text-align:center;border:0;border-radius:999px;padding:11px;background:#fff;color:#18181B;font-weight:700;font-size:13px;text-decoration:none}
+.pm-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;align-content:start;padding:0 3px 20px}
+.pm-grid button{border:0;padding:0;aspect-ratio:1;background:#ddd;overflow:hidden}
+.pm-grid img{width:100%;height:100%;object-fit:cover;display:block}
