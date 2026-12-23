@@ -367,7 +367,7 @@ function openModal(type, id){
     </div>`;
   }
 }
-function closeModal(e){ if(e && e.target.id !== 'modal-bg') return; $('#modal-bg').classList.remove('show'); }
+function closeModal(e){ if(e && (e.target.id !== 'modal-bg' || exportBusy)) return; $('#modal-bg').classList.remove('show'); }
 async function addP(){
   const n=$('#np').value.trim(); if(!n)return;
   const p={id:uid(),name:n,jobs:['Galian','Penyambungan pipa','Urugan']};
@@ -406,48 +406,100 @@ async function ensureJSZip(){
 }
 
 /* ---------- Fitur Import / Export Proyek ---------- */
+let exportRun = 0;
+let exportBusy = false; /* cegah backup tertutup karena layar luar tersentuh */
+
+/* iPhone hanya mengizinkan menu Simpan/Bagikan tepat setelah layar diketuk,
+   jadi setiap bagian ZIP disimpan lewat tombolnya sendiri. */
+function askSavePart(file, part, total, run) {
+  return new Promise(resolve => {
+    const mc = $('#modal-content');
+    const last = part === total;
+    mc.innerHTML = `<div class="modal-title">${total > 1 ? `Bagian ${part} dari ${total} siap` : 'Backup siap'}</div>
+      <p style="text-align:center;color:var(--muted);margin-bottom:14px">${(file.size/1048576).toFixed(1)} MB. Ketuk Simpan, lalu pilih "Simpan ke File".</p>
+      <p id="exp-note" style="text-align:center;color:var(--muted);margin-bottom:14px"></p>
+      <div class="stack">
+        <button class="btn primary" id="exp-save">Simpan${total > 1 ? ` Bagian ${part}` : ''}</button>
+        ${last ? '' : '<button class="btn" id="exp-skip">Lewati bagian ini</button>'}
+        <button class="btn" id="exp-stop">Berhenti</button>
+      </div>`;
+    const note = t => { const n = $('#exp-note'); if (n) n.textContent = t; };
+    const save = $('#exp-save');
+    save.onclick = async () => {
+      if (run !== exportRun) return;
+      if (navigator.canShare && navigator.canShare({files:[file]})) {
+        save.disabled = true;
+        try {
+          await navigator.share({files:[file], title:'Backup Proyek'});
+          resolve('saved');
+        } catch (e) {
+          save.disabled = false;
+          note(e.name === 'AbortError' ? 'Belum tersimpan. Ketuk Simpan lagi.' : 'Gagal menyimpan: ' + e.message + ' Ketuk Simpan lagi.');
+        }
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      resolve('saved');
+    };
+    if (!last) $('#exp-skip').onclick = () => resolve('skipped');
+    $('#exp-stop').onclick = () => resolve('stop');
+  });
+}
+
 async function exportProject(id) {
+  if (exportBusy) return;
+  exportBusy = true;
+  try { await runExport(id); } finally { exportBusy = false; }
+}
+
+async function runExport(id) {
   const p = P.find(x=>x.id===id);
   if(!p) return;
+  const run = ++exportRun;
   const pfs = PH.filter(f=>f.pid===id);
 
   if(pfs.length === 0) {
-    if(!confirm('Proyek ini belum ada fotonya. Tetap export?')) return;
+    if(!confirm('Proyek ini belum ada fotonya. Tetap export?')) { closeModal(); return; }
   }
 
-  const totalBytes = pfs.reduce((a,f)=>a + (f.blob ? f.blob.size : 0), 0);
-  
-  const MAX_CHUNK_BYTES = 300 * 1024 * 1024; 
-  const CHUNK_SIZE = 50;
-  
-  let chunks = [];
-  if (totalBytes > MAX_CHUNK_BYTES) {
-    if(!confirm(`Ukuran proyek sangat besar (${(totalBytes/1048576).toFixed(1)} MB). File ZIP akan dipecah menjadi beberapa bagian. Lanjutkan?`)) return;
-    for (let i = 0; i < pfs.length; i += CHUNK_SIZE) {
-      chunks.push(pfs.slice(i, i + CHUNK_SIZE));
-    }
-  } else {
-    chunks.push(pfs);
+  /* bagi berdasarkan ukuran, maksimal sekitar 100 MB per ZIP */
+  const MAX_PART_BYTES = 100 * 1024 * 1024;
+  const chunks = [[]];
+  let size = 0;
+  for (const f of pfs) {
+    const n = f.blob ? f.blob.size : 0;
+    if (size + n > MAX_PART_BYTES && chunks[chunks.length-1].length) { chunks.push([]); size = 0; }
+    chunks[chunks.length-1].push(f);
+    size += n;
   }
 
+  const total = chunks.length;
   const mc = $('#modal-content');
+  const skipped = [];
+  const active = () => run === exportRun && $('#modal-bg').classList.contains('show');
+  $('#modal-bg').classList.add('show');
 
-  for (let part = 1; part <= chunks.length; part++) {
+  for (let part = 1; part <= total; part++) {
     const chunk = chunks[part - 1];
-    
-    if (mc) {
-      mc.innerHTML = `<div class="modal-title">Menyiapkan Export (Bagian ${part}/${chunks.length})...</div>
-        <p style="text-align:center;color:var(--muted)">Membuat file ZIP. Jangan tutup halaman ini.</p>`;
-    }
+    const progress = n => { mc.innerHTML = `<div class="modal-title">Menyiapkan Backup${total > 1 ? ` (Bagian ${part}/${total})` : ''}...</div>
+      <p style="text-align:center;color:var(--muted)">${n}/${chunk.length} foto diproses. Jangan tutup halaman ini.</p>`; };
+    progress(0);
     await new Promise(r=>setTimeout(r, 80));
 
+    let file;
     try {
       const photoMeta = chunk.map(({blob, ...rest}) => rest);
       const meta = {
         app: 'dokfoto',
         version: 2,
         part: part,
-        totalParts: chunks.length,
+        totalParts: total,
         exportedAt: new Date().toISOString(),
         project: p,
         photos: photoMeta
@@ -460,43 +512,32 @@ async function exportProject(id) {
 
       let done = 0;
       for (const f of chunk) {
+        if (!active()) return;
         files.push({ name: `photos/${f.id}.jpg`, blob: await withGps(f.blob,f.lat,f.lng,f.date) });
         done++;
-        if (mc && done % 5 === 0) {
-          mc.innerHTML = `<div class="modal-title">Menyiapkan Export (Bagian ${part}/${chunks.length})...</div>
-            <p style="text-align:center;color:var(--muted)">${done}/${chunk.length} foto diproses.</p>`;
-        }
+        if (done % 5 === 0) progress(done);
         await new Promise(r=>setTimeout(r, 0));
       }
 
       const content = await zip(files);
       const safeName = p.name.replace(/[^a-z0-9]/gi, '_');
-      const suffix = chunks.length > 1 ? `_Bagian${part}` : '';
-      const file = new File([content], `Backup_${safeName}${suffix}.zip`, {type:'application/zip'});
-
-      if (navigator.canShare && navigator.canShare({files:[file]})) {
-        await navigator.share({files:[file], title: 'Backup Proyek'});
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(content);
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
-      }
-
-      if (part < chunks.length) {
-        await new Promise(r => setTimeout(r, 1500));
-      }
-
+      const suffix = total > 1 ? `_Bagian${part}` : '';
+      file = new File([content], `Backup_${safeName}${suffix}.zip`, {type:'application/zip'});
     } catch(e) {
       alert('Gagal membuat backup: ' + e.message);
+      if (run === exportRun) closeModal();
       return;
     }
+
+    if (!active()) return;
+    const result = await askSavePart(file, part, total, run);
+    if (run !== exportRun) return;
+    if (result === 'stop') { closeModal(); return; }
+    if (result === 'skipped') skipped.push(part);
   }
 
   closeModal();
+  if (skipped.length) alert('Backup belum lengkap. Bagian yang dilewati: ' + skipped.join(', '));
 }
 
 async function importProject(input) {
