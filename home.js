@@ -15,7 +15,7 @@ const openDb=(name,stores)=>new Promise((ok,no)=>{
 });
 const run=(db,s,m,fn)=>new Promise((ok,no)=>{ const t=db.transaction(s,m), q=fn(t.objectStore(s)); t.oncomplete=()=>ok(q&&q.result); t.onerror=()=>no(t.error); });
 const all=(db,s)=>run(db,s,'readonly',o=>o.getAll());
-const put=(db,s,v)=>run(db,s,'readwrite',o=>o.put(v));
+const put=(db,s,v)=>{ v.updatedAt=Date.now(); return run(db,s,'readwrite',o=>o.put(v)); }; /* penanda waktu untuk Sinkron */
 const del=(db,s,k)=>run(db,s,'readwrite',o=>o.delete(k));
 
 /* satu folder = proyek ceklist + proyek dokumentasi (id sama, atau nama sama) */

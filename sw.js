@@ -1,5 +1,5 @@
-const CACHE='lapangan-v3';
-const ASSETS=['./','index.html','ceklist.html','home.js','proyek.js','dokumentasi.html','peta.html','app.css','theme.css','folder.css','geo.js','peta.js','menu.js','manifest.webmanifest','icon.svg'];
+const CACHE='lapangan-v4';
+const ASSETS=['./','index.html','ceklist.html','home.js','sync.js','peerjs.min.js','laptop.css','proyek.js','dokumentasi.html','peta.html','app.css','theme.css','folder.css','geo.js','peta.js','menu.js','manifest.webmanifest','icon.svg'];
 const LIBS=[
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',

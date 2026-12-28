@@ -1,0 +1,83 @@
+/* Tampilan laptop: menu di sisi kiri, isi melebar. Di bawah 1000px tampilan HP tidak berubah. */
+@media (min-width:1000px){
+  body:not(.peta){display:block;max-width:none!important;padding:0 0 40px!important}
+  body:not(.peta)>main{max-width:1320px;margin:0 auto;padding:30px 40px 40px}
+  .phone{max-width:1320px;margin:0 auto;padding:30px 40px 40px;border:0!important;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+  /* panel kiri */
+  body:has(.app-switch){--side:236px}
+  body:not(.peta):has(.app-switch){padding-left:var(--side)!important}
+  body:has(.app-switch)::before{content:'Kerja-Cik';position:fixed;left:14px;top:14px;bottom:14px;width:208px;box-sizing:border-box;z-index:8;padding:20px 22px;border-radius:24px;
+    font-size:20px;font-weight:800;letter-spacing:-.03em;color:#F3F5F0;background:var(--lg-fill);border:var(--lg-edge);box-shadow:var(--lg-shadow);
+    -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+  .app-switch,.dock,.nav{position:fixed!important;left:24px;right:auto;bottom:auto;width:188px;height:auto;margin:0!important;padding:0;transform:none;z-index:9;
+    display:flex;flex-direction:column;align-items:stretch;gap:4px;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .app-switch,.app-switch a{box-sizing:border-box}
+  .app-switch{top:74px}
+  #c input[type=date]{min-width:0;padding-left:10px;padding-right:8px;font-size:14px}
+  .dock,.nav{top:226px;padding-top:18px;border-top:1px solid rgba(255,255,255,.14)!important}
+  .app-switch a,.dock .dock-btn,.dock .dock-fab,.nav button,.nav button.fab{flex:none;width:100%;height:42px;margin:0;padding:0 14px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;
+    border-radius:13px!important;font-size:14px;font-weight:600;text-align:left}
+  .dock-btn::after,.dock-fab::after{content:attr(title)}
+  .nav button.fab::after{content:'Upload foto'}
+  .dock svg,.nav svg{width:19px;height:19px;flex:none}
+  .app-switch a:hover,.dock-btn:hover,.nav button:not(.fab):hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+  .menu-toggle{left:24px!important;right:auto!important;bottom:26px!important;top:auto!important}
+  .menu-toggle svg{transform:rotate(90deg)}
+  .menu-hidden .menu-toggle{left:14px!important;bottom:20px!important}
+  .menu-hidden .menu-toggle svg{transform:none}
+  body.menu-hidden:not(.peta){padding-left:0!important}
+  body.menu-hidden::before{display:none!important}
+
+  /* daftar proyek */
+  .folders-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+  .folder-title{font-size:15px}
+  .folder-card,.folder-add,.photo,.item-card,.btn,.glass-btn,.icon-btn{cursor:pointer}
+  .folder-card:hover,.photo:hover{transform:translateY(-2px)}
+  .photo{transition:transform .16s}
+  .btn:hover,.glass-btn:hover,.icon-btn:hover,.upload-btn:hover{filter:brightness(1.15)}
+  :focus-visible{outline:2px solid #9CC4FF!important;outline-offset:2px}
+  body:not(.peta)>main>.search-pill,.search-pill{max-width:520px}
+  .stats,.bento-row{max-width:760px}
+
+  /* dokumentasi: jarak dalam 20px bawaan dihilangkan agar rata dengan judul */
+  .appbar{padding:0 0 18px}
+  #c>h2,#c>.photo-grid,#c>.segmented{margin-left:0!important;margin-right:0!important;padding-left:0;padding-right:0}
+  #c>.segmented{max-width:420px}
+  .photo-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  /* tab Foto di ceklist: kelompok per item berjajar */
+  #c:has(>.sec-head):has(>.photo-grid){columns:3 300px;column-gap:24px}
+  #c:has(>.sec-head):has(>.photo-grid)>.sec-head{break-after:avoid;break-inside:avoid}
+  #c:has(>.sec-head):has(>.photo-grid)>.photo-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));break-inside:avoid;margin-bottom:22px}
+  .cat-card-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));padding:0}
+  #map-container{margin:0;height:calc(100vh - 220px)}
+  .float-actions{left:calc(50% + 118px)}
+  /* halaman Upload dan Export: dua kolom kartu */
+  #c:has(>.card.stack){columns:2;column-gap:20px;max-width:1040px}
+  #c:has(>.card.stack)>*{break-inside:avoid}
+  #c>.card.stack{margin:0 0 20px!important}
+  #c:has(>.card.stack)>h2{column-span:all}
+  #c:has(>.card.stack)>.segmented{max-width:none;margin-bottom:20px!important}
+
+  /* ceklist: item dua kolom */
+  #c:has(>.item-card){display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px;align-items:start}
+  #c:has(>.item-card)>:not(.item-card){grid-column:1/-1;width:100%;margin-bottom:0!important}
+  #c>.item-card{margin:0;height:100%}
+
+  /* jendela di tengah layar, bukan dari bawah */
+  .modal-bg{align-items:center!important;padding:24px!important}
+  .modal{max-width:480px!important;max-height:calc(100vh - 48px)!important;border-radius:28px!important;border-bottom:var(--lg-edge)!important;padding:24px!important;background:rgba(38,47,36,.96)!important}
+
+  /* peta */
+  .peta .top{left:240px;right:auto;margin:0}
+  .peta.menu-hidden .top{left:72px}
+  .pm-base{left:240px;top:72px}
+  .menu-hidden .pm-base{left:72px}
+  .pm-ctl{top:16px}
+  #sum{left:auto;right:16px;bottom:30px;width:380px;margin:0;background:rgba(30,38,30,.9)!important}
+  .peta .menu-toggle{z-index:1100}
+  body.peta:has(.app-switch)::before{z-index:1090;background:rgba(30,38,30,.88)}
+  .peta .app-switch{z-index:1100}
+  .pm-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;padding:0 14px 20px}
+}

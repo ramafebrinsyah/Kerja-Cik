@@ -31,15 +31,29 @@ h1{margin:0;font-size:28px;letter-spacing:-.03em}
 .modal h2{margin:0 0 4px;text-align:center;font-size:18px}
 .modal input,.modal textarea{width:100%;padding:11px 13px;outline:0}
 .btn{width:100%;min-height:42px;font-weight:700}
+.modal .progress{height:10px;border-radius:9px;overflow:hidden}
+.modal .progress>div{height:100%;border-radius:9px;transition:width .2s}
+.modal .btn:disabled{opacity:.45}
+.sync-p{margin:0;text-align:center;color:var(--muted);line-height:1.5}
+.sync-p:empty{display:none}
+.sync-code{display:block;margin:6px 0 12px;font-size:40px;font-weight:800;letter-spacing:.08em;color:#F3F5F0}
+.sync-in{text-align:center;font-size:26px!important;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.sync-list{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto}
+.sync-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;background:rgba(255,255,255,.07);cursor:pointer}
+.modal .sync-row input{width:20px;height:20px;flex:none;accent-color:#5690F0}
+.sync-row b,.sync-row small{display:block;overflow-wrap:anywhere}
+.sync-row small{color:var(--muted)}
 #busy{text-align:center;color:var(--muted);font-weight:700}
 </style>
 <link rel="stylesheet" href="folder.css">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="laptop.css">
 </head>
 <body>
 <main>
   <header>
     <div><small>Lapangan</small><h1>Proyek</h1></div>
+    <button class="glass-btn" title="Sinkron perangkat" aria-label="Sinkron perangkat" onclick="openSync()"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 0 0 5.6 6.6L3 9M3 4v5h5M4 13a8 8 0 0 0 14.4 4.4L21 15M21 20v-5h-5"/></svg></button>
     <button class="glass-btn" title="Import ZIP" onclick="document.getElementById('zip').click()">⇪</button>
     <button class="glass-btn dark" title="Proyek baru" onclick="projForm()">+</button>
   </header>
@@ -49,8 +63,10 @@ h1{margin:0;font-size:28px;letter-spacing:-.03em}
   <p id="busy"></p>
   <div class="folders-grid" id="grid"></div>
 </main>
-<div class="modal-bg" id="bg" onclick="if(event.target===this)shut()"><div class="modal" id="mc"></div></div>
+<div class="modal-bg" id="bg" onclick="if(event.target===this&&!syncActive())shut()"><div class="modal" id="mc"></div></div>
 <script src="home.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="sync.js"></script>
 <script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

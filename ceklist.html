@@ -394,6 +394,7 @@ svg{max-width:100%;max-height:100%}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="laptop.css">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -470,7 +471,7 @@ const tx=(st,m,fn)=>new Promise((ok,no)=>{
   t.onerror=no;
 });
 const all=st=>tx(st,'readonly',s=>s.getAll());
-const put=(st,v)=>tx(st,'readwrite',s=>s.put(v));
+const put=(st,v)=>{ v.updatedAt=Date.now(); return tx(st,'readwrite',s=>s.put(v)); }; /* penanda waktu untuk Sinkron */
 const del=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const url=f=>URLS[f.id]||(URLS[f.id]=URL.createObjectURL(f.blob));

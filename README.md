@@ -12,3 +12,6 @@ Settings > Pages > branch `main`.
 
 Catatan iPhone: saat memilih foto dari galeri, ketuk **Opsi** dan aktifkan **Lokasi**,
 agar koordinat ikut terbawa.
+
+- `sync.js`, `peerjs.min.js` - Sinkron antarperangkat dalam satu WiFi (kode 6 huruf/angka)
+- `laptop.css` - Tampilan laptop (layar 1000px ke atas)
