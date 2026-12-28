@@ -1127,7 +1127,12 @@ function ex(c){
       <p style="font-size:11px;color:var(--muted)">Kosongkan jika ingin mengekspor semua tanggal.</p>
     </div>
 
-    <div class="card stack">
+    ${isPC() ? `<div class="card stack">
+      <label class="field-label">Download semua foto</label>
+      <button class="btn primary" id="xall" onclick="exportAll()" ${totalFoto === 0 || xAll ? 'disabled' : ''}>${window.showDirectoryPicker ? 'Download semua ke folder' : 'Download semua (ZIP)'}</button>
+      ${xAll ? '<button class="btn" onclick="if(xAll)xAll.stop=true">Hentikan</button>' : ''}
+      <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:10px;font-weight:500" id="xs">${E(xNote || (window.showDirectoryPicker ? 'Buat atau pilih satu folder di laptop. Filter jenis dan tanggal ikut dipakai.' : 'Filter jenis dan tanggal ikut dipakai.'))}</p>
+    </div>` : `    <div class="card stack">
       <label class="field-label">Pilih Bagian Download</label>
       <select id="xpart" style="margin-bottom:10px">
         ${totalFoto > 0 ? Array.from({length: chunks}, (_, i) => {
@@ -1140,7 +1145,7 @@ function ex(c){
       
       <button class="btn primary" onclick="doZip()" ${totalFoto === 0 ? 'disabled' : ''}>Download ZIP Terpilih</button>
       <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:10px;font-weight:500" id="xs">Pilih bagian yang ingin didownload.</p>
-    </div>
+    </div>`}
   `;
 }
 
@@ -1188,6 +1193,100 @@ async function exportBlobFor(f, mode){
     ? { max: 2048, q: 0.75 }
     : { max: 1600, q: 0.70 };
   return await recompressBlob(f.blob, preset);
+}
+
+/* ---------- Export semua sekaligus, khusus laptop ----------
+   Foto disimpan langsung ke folder pilihan. _daftar-foto.json mencatat nama tiap foto,
+   sehingga export berikutnya hanya menambah foto baru. */
+const isPC = () => matchMedia('(min-width:1000px)').matches;
+let xAll = null, xNote = '';
+const xSay = t => { xNote = t; const x = $('#xall') && $('#xs'); if (x) x.textContent = t; };
+const safeName = t => String(t || '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/[. ]+$/, '').trim() || 'Tanpa nama';
+
+function exportList() {
+  const j = $('#xj').value, d1 = $('#xd1').value, d2 = $('#xd2').value;
+  return pf().filter(f => (!j || (j === '__none__' ? !f.job : f.job === j)) && (!d1 || f.date >= d1) && (!d2 || f.date <= d2))
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts);
+}
+/* nama jelas dan tetap: Galian_2026-12-22_001.jpg */
+function exportPath(f, mode, used) {
+  const job = safeName(f.job || 'Tanpa Kategori'), date = safeName(f.date || 'Tanpa tanggal');
+  const dir = mode === 'job' ? [job] : mode === 'date' ? [date] : [job, date];
+  const base = `${dir.join('/')}/${job}_${date}_`;
+  return { base, next: () => { let n = used.get(base) || 1, p; do p = base + String(n++).padStart(3, '0') + '.jpg'; while (used.has(p.toLowerCase())); used.set(base, n); used.set(p.toLowerCase(), 1); return p; } };
+}
+const exportFile = async (f, q) => withGps(await exportBlobFor(f, q), f.lat, f.lng, f.date);
+
+async function exportAll() {
+  if (xAll) return;
+  const fs = exportList(), mode = S.exp || 'job-date', q = S.expQ || 'original', p = proj();
+  if (!fs.length) { xSay('Tidak ada foto yang cocok dengan filter.'); return; }
+  let root = null;
+  if (window.showDirectoryPicker) {
+    try { root = await window.showDirectoryPicker({ id: 'kerjacik', mode: 'readwrite' }); }
+    catch (e) { xSay(e.name === 'AbortError' ? 'Dibatalkan.' : 'Folder tidak bisa dibuka: ' + e.message); return; }
+  }
+  const run = xAll = { stop: false };
+  const filter = [$('#xj').value, $('#xd1').value, $('#xd2').value];
+  const redraw = () => { if (S.tab !== 'ex') return; const v = $('#xj') ? [$('#xj').value, $('#xd1').value, $('#xd2').value] : filter; render(); if ($('#xj')) ['#xj', '#xd1', '#xd2'].forEach((k, i) => $(k).value = v[i]); };
+  redraw();
+  try { await (root ? exportToFolder(root, p, fs, mode, q, run) : exportToZips(p, fs, mode, q, run)); }
+  catch (e) { xSay(e.name === 'QuotaExceededError' ? 'Disk laptop penuh. Kosongkan ruang, lalu klik lagi untuk melanjutkan.' : 'Terhenti: ' + e.message + '. Klik lagi untuk melanjutkan.'); }
+  finally { xAll = null; redraw(); }
+}
+
+async function exportToFolder(root, p, fs, mode, q, run) {
+  const top = await root.getDirectoryHandle(safeName(p.name), { create: true }), LIST = '_daftar-foto.json';
+  const dirs = new Map();
+  const dirOf = async parts => { const k = parts.join('/'); if (!dirs.has(k)) { let d = top; for (const x of parts) d = await d.getDirectoryHandle(x, { create: true }); dirs.set(k, d); } return dirs.get(k); };
+  const write = async (dir, name, data) => { const h = await dir.getFileHandle(name, { create: true }), w = await h.createWritable(); try { await w.write(data); await w.close(); } catch (e) { try { await w.abort(); } catch (_) {} throw e; } };
+  let saved = {};
+  try { saved = JSON.parse(await (await (await top.getFileHandle(LIST)).getFile()).text()).foto || {}; } catch (e) {}
+  const used = new Map(Object.values(saved).map(x => [String(x.path).toLowerCase(), 1]));
+  const exists = async (dir, name) => { try { return (await (await dir.getFileHandle(name)).getFile()).size > 0; } catch (e) { return false; } };
+  const flush = () => write(top, LIST, JSON.stringify({ proyek: p.name, foto: saved }));
+  let baru = 0, ada = 0, n = 0, gagal = 0;
+  try {
+    for (const f of fs) {
+      if (run.stop) break;
+      n++;
+      const path = exportPath(f, mode, used), old = saved[f.id];
+      const same = old && String(old.path).startsWith(path.base);
+      let to = same ? old.path : path.next(), parts = to.split('/'), name = parts.pop();
+      const dir = await dirOf(parts);
+      if (same && old.q === q && await exists(dir, name)) { ada++; }
+      else {
+        /* jangan menimpa file lain yang tidak tercatat */
+        if (!same) while (await exists(dir, name)) { to = path.next(); name = to.split('/').pop(); }
+        let blob = null; try { blob = await exportFile(f, q); } catch (e) {}
+        if (blob && blob.size) { await write(dir, name, blob); saved[f.id] = { path: to, q }; baru++; if (baru % 25 === 0) await flush(); } else gagal++;
+      }
+      if (n % 5 === 0 || n === fs.length) { xSay(`Menyimpan ${n}/${fs.length} foto... Jangan tutup halaman ini.`); await new Promise(r => setTimeout(r, 0)); }
+    }
+  } finally { if (baru) await flush(); }
+  xSay(`${run.stop ? 'Dihentikan. ' : '✓ Selesai. '}${baru} foto disimpan${ada ? `, ${ada} sudah ada` : ''}${gagal ? `, ${gagal} tidak bisa dibaca` : ''}. Folder: ${root.name} › ${safeName(p.name)}`);
+}
+
+async function exportToZips(p, fs, mode, q, run) {
+  const MAX = 400 * 1024 * 1024, used = new Map(), name = safeName(p.name);
+  let files = [], size = 0, part = 0, n = 0;
+  const save = async last => {
+    part++;
+    const b = await zip(files), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = `${name}_${iso(new Date())}${last && part === 1 ? '' : '_Bagian' + part}.zip`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    files = []; size = 0; await new Promise(r => setTimeout(r, 1000));
+  };
+  for (const f of fs) {
+    if (run.stop) break;
+    const blob = await exportFile(f, q);
+    if (files.length && size + blob.size > MAX) await save(false);
+    files.push({ name: exportPath(f, mode, used).next(), blob }); size += blob.size;
+    if (++n % 5 === 0) { xSay(`Memproses ${n}/${fs.length} foto...`); await new Promise(r => setTimeout(r, 0)); }
+  }
+  if (run.stop) { xSay('Dihentikan.'); return; }
+  await save(true);
+  xSay(`✓ ${n} foto terunduh dalam ${part} ZIP.`);
 }
 
 async function doZip(){
